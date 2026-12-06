@@ -1,4 +1,4 @@
-package com.upchiapas.kahu.core.ui
+package com.upchiapas.kahu.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,9 +18,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -31,11 +38,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.upchiapas.kahu.ui.theme.KahuBorder
 import com.upchiapas.kahu.ui.theme.KahuDarkCoffee
 import com.upchiapas.kahu.ui.theme.KahuGreen
@@ -47,18 +56,99 @@ import com.upchiapas.kahu.ui.theme.KahuSand
 import com.upchiapas.kahu.ui.theme.KahuTerracotta
 import com.upchiapas.kahu.ui.theme.KahuWhite
 
-/**
- * Componentes reutilizables de la guía de estilo de Kahú.
- * Cada composable cumple una sola responsabilidad visual (SRP).
- */
+@Composable
+fun LoadingBox(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(color = KahuTerracotta)
+    }
+}
 
 @Composable
-fun KahuPrimaryButton(
+fun ErrorState(
+    message: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = Icons.Default.CloudOff,
+            contentDescription = null,
+            tint = KahuRed,
+            modifier = Modifier.size(48.dp)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = message,
+            color = KahuDarkCoffee,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        LoadingButton(
+            text = "Reintentar",
+            isLoading = false,
+            onClick = onRetry,
+            modifier = Modifier.width(180.dp)
+        )
+    }
+}
+
+/** Campo de texto con soporte de error por campo (mismo patrón que plantas). */
+@Composable
+fun FormField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    error: String? = null,
+    placeholder: String? = null,
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    enabled: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    isPassword: Boolean = false
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it, color = KahuMutedText) } },
+        isError = error != null,
+        supportingText = error?.let { { Text(it, color = KahuRed) } },
+        singleLine = singleLine,
+        minLines = minLines,
+        enabled = enabled,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
+        shape = RoundedCornerShape(8.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = KahuTerracotta,
+            unfocusedBorderColor = KahuBorder,
+            errorBorderColor = KahuRed,
+            focusedLabelColor = KahuTerracotta,
+            focusedContainerColor = KahuWhite.copy(alpha = 0.72f),
+            unfocusedContainerColor = KahuWhite.copy(alpha = 0.55f),
+            focusedTextColor = KahuDarkCoffee,
+            unfocusedTextColor = KahuDarkCoffee
+        ),
+        modifier = modifier.fillMaxWidth()
+    )
+}
+
+/** Botón principal de 48 dp redondeado con indicador de carga. */
+@Composable
+fun LoadingButton(
     text: String,
+    isLoading: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    isLoading: Boolean = false,
     containerColor: Color = KahuTerracotta
 ) {
     Button(
@@ -79,22 +169,20 @@ fun KahuPrimaryButton(
             CircularProgressIndicator(
                 color = KahuWhite,
                 strokeWidth = 2.5.dp,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(20.dp)
             )
         } else {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge
-            )
+            Text(text = text, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
 
 @Composable
-fun KahuSecondaryButton(
+fun SecondaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
     borderColor: Color = KahuTerracotta,
     textColor: Color = KahuTerracotta
 ) {
@@ -105,42 +193,38 @@ fun KahuSecondaryButton(
         colors = ButtonDefaults.outlinedButtonColors(contentColor = textColor),
         modifier = modifier.height(48.dp)
     ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         Text(text = text, style = MaterialTheme.typography.labelLarge, color = textColor)
     }
 }
 
 @Composable
-fun KahuTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-    singleLine: Boolean = true,
-    minLines: Int = 1,
-    enabled: Boolean = true,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None
+fun BackHeaderRow(
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        placeholder = { Text(text = placeholder, color = KahuMutedText) },
-        singleLine = singleLine,
-        minLines = minLines,
-        enabled = enabled,
-        keyboardOptions = keyboardOptions,
-        visualTransformation = visualTransformation,
-        shape = RoundedCornerShape(8.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = KahuTerracotta,
-            unfocusedBorderColor = KahuBorder,
-            focusedContainerColor = KahuWhite.copy(alpha = 0.7f),
-            unfocusedContainerColor = KahuWhite.copy(alpha = 0.55f),
-            focusedTextColor = KahuDarkCoffee,
-            unfocusedTextColor = KahuDarkCoffee
-        ),
-        modifier = modifier.fillMaxWidth()
-    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+    ) {
+        IconButton(onClick = onBackClick) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Volver",
+                tint = KahuDarkCoffee
+            )
+        }
+        Text(
+            text = "Volver",
+            color = KahuDarkCoffee,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clickable(onClick = onBackClick)
+        )
+    }
 }
 
 @Composable
@@ -150,13 +234,13 @@ fun StatusChip(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
-    val baseModifier = modifier
+    val base = modifier
         .clip(RoundedCornerShape(999.dp))
         .background(backgroundColor)
         .let { if (onClick != null) it.clickable(onClick = onClick) else it }
         .padding(horizontal = 12.dp, vertical = 5.dp)
 
-    Box(modifier = baseModifier, contentAlignment = Alignment.Center) {
+    Box(modifier = base, contentAlignment = Alignment.Center) {
         Text(
             text = text,
             color = KahuWhite,
@@ -175,7 +259,7 @@ fun statusColorFor(statusName: String): Color = when (statusName.uppercase()) {
 }
 
 @Composable
-fun KahuProfileAvatarButton(
+fun ProfileAvatarButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -186,7 +270,12 @@ fun KahuProfileAvatarButton(
         modifier = modifier.size(44.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(text = "👤", fontSize = 18.sp)
+            Icon(
+                imageVector = Icons.Default.Person,
+                contentDescription = "Perfil",
+                tint = KahuTerracotta,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }
@@ -236,6 +325,13 @@ fun OfflineBanner(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            Icon(
+                imageVector = Icons.Default.CloudOff,
+                contentDescription = null,
+                tint = KahuOrange,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Sin conexión · mostrando datos guardados",
                 color = KahuDarkCoffee,
@@ -257,15 +353,15 @@ fun OfflineBanner(
 }
 
 data class BottomNavItem(
-    val id: String,
+    val route: String,
     val label: String,
-    val emoji: String
+    val icon: ImageVector
 )
 
 @Composable
 fun KahuBottomNavBar(
     items: List<BottomNavItem>,
-    selectedId: String,
+    selectedRoute: String,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -281,21 +377,26 @@ fun KahuBottomNavBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp, horizontal = 12.dp),
+                .padding(vertical = 8.dp, horizontal = 12.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { item ->
-                val selected = item.id == selectedId
+                val selected = item.route == selectedRoute
                 val color = if (selected) KahuTerracotta else KahuMutedText
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable { onSelect(item.id) }
+                        .clickable { onSelect(item.route) }
                         .padding(horizontal = 14.dp, vertical = 4.dp)
                 ) {
-                    Text(text = item.emoji, fontSize = 18.sp)
+                    Icon(
+                        imageVector = item.icon,
+                        contentDescription = item.label,
+                        tint = color,
+                        modifier = Modifier.size(22.dp)
+                    )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = item.label,
