@@ -1,7 +1,5 @@
 package com.upchiapas.kahu.features.appointments.presentation.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -14,41 +12,40 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.upchiapas.kahu.core.ui.KahuPrimaryButton
-import com.upchiapas.kahu.core.ui.KahuTextField
-import com.upchiapas.kahu.features.appointments.presentation.viewmodels.NewAppointmentFormState
-import com.upchiapas.kahu.features.pets.domain.model.Pet
-import com.upchiapas.kahu.ui.theme.KahuBorder
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.upchiapas.kahu.features.appointments.presentation.components.SelectablePill
+import com.upchiapas.kahu.features.appointments.presentation.viewmodels.NewAppointmentViewModel
+import com.upchiapas.kahu.ui.components.FormField
+import com.upchiapas.kahu.ui.components.LoadingButton
 import com.upchiapas.kahu.ui.theme.KahuDarkCoffee
 import com.upchiapas.kahu.ui.theme.KahuMutedText
 import com.upchiapas.kahu.ui.theme.KahuRed
 import com.upchiapas.kahu.ui.theme.KahuSand
 import com.upchiapas.kahu.ui.theme.KahuTerracotta
-import com.upchiapas.kahu.ui.theme.KahuWhite
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun NewAppointmentSheet(
-    pets: List<Pet>,
-    dates: List<String>,
-    formState: NewAppointmentFormState,
-    onSelectPet: (String, String) -> Unit,
-    onSelectDate: (String) -> Unit,
-    onSelectSlot: (String) -> Unit,
-    onReasonChange: (String) -> Unit,
-    onSaveClick: () -> Unit,
-    onDismiss: () -> Unit
+    onSaved: () -> Unit,
+    onDismiss: () -> Unit,
+    viewModel: NewAppointmentViewModel = hiltViewModel()
 ) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = KahuSand,
@@ -65,60 +62,42 @@ fun NewAppointmentSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Nueva cita",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = KahuTerracotta
-                )
-                Text(
-                    text = "✕",
-                    fontSize = 20.sp,
-                    color = KahuDarkCoffee,
-                    modifier = Modifier
-                        .clickable(onClick = onDismiss)
-                        .padding(6.dp)
-                )
+                Text(text = "Nueva cita", style = MaterialTheme.typography.titleLarge, color = KahuTerracotta)
+                IconButton(onClick = onDismiss) {
+                    Icon(imageVector = Icons.Default.Close, contentDescription = "Cerrar", tint = KahuDarkCoffee)
+                }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            Text(
-                text = "Elegir mascota",
-                style = MaterialTheme.typography.labelSmall,
-                color = KahuMutedText
-            )
+            Text(text = "Elegir mascota", style = MaterialTheme.typography.labelSmall, color = KahuMutedText)
             Spacer(modifier = Modifier.height(8.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                pets.forEach { pet ->
-                    val selected = pet.id == formState.selectedPetId
+                state.pets.forEach { pet ->
                     SelectablePill(
                         label = pet.name,
-                        selected = selected,
-                        onClick = { onSelectPet(pet.id, pet.name) }
+                        selected = pet.id == state.selectedPetId,
+                        onClick = { viewModel.onSelectPet(pet.id, pet.name) }
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
-                text = "Fecha",
-                style = MaterialTheme.typography.labelSmall,
-                color = KahuMutedText
-            )
+            Text(text = "Fecha", style = MaterialTheme.typography.labelSmall, color = KahuMutedText)
             Spacer(modifier = Modifier.height(8.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                dates.forEach { date ->
+                state.dates.forEach { date ->
                     SelectablePill(
                         label = date,
-                        selected = date == formState.selectedDate,
-                        onClick = { onSelectDate(date) }
+                        selected = date == state.selectedDate,
+                        onClick = { viewModel.onSelectDate(date) }
                     )
                 }
             }
@@ -131,7 +110,7 @@ fun NewAppointmentSheet(
                 color = KahuMutedText
             )
             Spacer(modifier = Modifier.height(8.dp))
-            if (formState.availableSlots.isEmpty()) {
+            if (state.availableSlots.isEmpty()) {
                 Text(
                     text = "No hay horarios libres para esta fecha. Elige otro día.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -142,11 +121,11 @@ fun NewAppointmentSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    formState.availableSlots.forEach { slot ->
+                    state.availableSlots.forEach { slot ->
                         SelectablePill(
                             label = slot,
-                            selected = slot == formState.selectedSlot,
-                            onClick = { onSelectSlot(slot) }
+                            selected = slot == state.selectedSlot,
+                            onClick = { viewModel.onSelectSlot(slot) }
                         )
                     }
                 }
@@ -154,48 +133,30 @@ fun NewAppointmentSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            KahuTextField(
-                value = formState.reason,
-                onValueChange = onReasonChange,
-                placeholder = "Motivo de consulta (ej. Vacunación, Estética)",
+            FormField(
+                label = "Motivo de consulta",
+                placeholder = "Ej. Vacunación, Estética",
+                value = state.reason,
+                onValueChange = viewModel::onReasonChange,
+                error = state.errors["reason"],
                 singleLine = false,
                 minLines = 3
             )
 
-            formState.error?.let { err ->
+            state.generalError?.let { err ->
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(text = err, color = KahuRed, style = MaterialTheme.typography.bodyMedium)
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            KahuPrimaryButton(
+            LoadingButton(
                 text = "Agendar cita",
-                onClick = onSaveClick,
-                enabled = formState.availableSlots.isNotEmpty()
+                isLoading = state.isSaving,
+                enabled = state.availableSlots.isNotEmpty(),
+                onClick = { viewModel.save(onSuccess = onSaved) }
             )
             Spacer(modifier = Modifier.height(24.dp))
         }
-    }
-}
-
-@Composable
-private fun SelectablePill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(999.dp),
-        color = if (selected) KahuTerracotta else KahuWhite,
-        border = BorderStroke(1.dp, if (selected) KahuTerracotta else KahuBorder)
-    ) {
-        Text(
-            text = label,
-            color = if (selected) KahuWhite else KahuDarkCoffee,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-        )
     }
 }

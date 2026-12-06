@@ -23,10 +23,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,13 +45,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.upchiapas.kahu.core.ui.KahuCard
-import com.upchiapas.kahu.core.ui.KahuPrimaryButton
-import com.upchiapas.kahu.core.ui.KahuProfileAvatarButton
-import com.upchiapas.kahu.core.ui.KahuSecondaryButton
-import com.upchiapas.kahu.core.ui.StatusChip
-import com.upchiapas.kahu.features.contact.presentation.viewmodels.ClinicUiState
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.upchiapas.kahu.features.contact.presentation.viewmodels.ClinicViewModel
+import com.upchiapas.kahu.ui.components.KahuCard
+import com.upchiapas.kahu.ui.components.LoadingButton
+import com.upchiapas.kahu.ui.components.ProfileAvatarButton
+import com.upchiapas.kahu.ui.components.SecondaryButton
+import com.upchiapas.kahu.ui.components.StatusChip
 import com.upchiapas.kahu.ui.theme.KahuCream
 import com.upchiapas.kahu.ui.theme.KahuDarkCoffee
 import com.upchiapas.kahu.ui.theme.KahuGreen
@@ -53,32 +60,29 @@ import com.upchiapas.kahu.ui.theme.KahuMutedText
 import com.upchiapas.kahu.ui.theme.KahuSand
 import com.upchiapas.kahu.ui.theme.KahuSandSoft
 import com.upchiapas.kahu.ui.theme.KahuTerracotta
-import com.upchiapas.kahu.ui.theme.KahuWhite
 
 @Composable
 fun ClinicScreen(
-    uiState: ClinicUiState,
-    onRequestLocationRationale: () -> Unit,
-    onLocationPermissionResult: (Boolean) -> Unit,
-    onDismissRationale: () -> Unit,
     onOpenContactForm: () -> Unit,
     onOpenProfile: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: ClinicViewModel = hiltViewModel()
 ) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val clinic = uiState.clinicInfo
+    val clinic = state.clinicInfo
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
         val granted = results.values.any { it }
-        onLocationPermissionResult(granted)
+        viewModel.onPermissionResult(granted)
         if (granted) {
             openGoogleMapsRoute(context, clinic.location.latitude, clinic.location.longitude, clinic.name)
         }
     }
 
-    if (uiState.showPermissionRationale) {
+    if (state.showPermissionRationale) {
         LocationPermissionScreen(
             onAllowClick = {
                 locationPermissionLauncher.launch(
@@ -88,7 +92,7 @@ fun ClinicScreen(
                     )
                 )
             },
-            onSkipClick = onDismissRationale,
+            onSkipClick = viewModel::onDismissPermissionRationale,
             modifier = modifier
         )
         return
@@ -107,29 +111,20 @@ fun ClinicScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text(
-                    text = "Clínica",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = KahuDarkCoffee
-                )
-                Text(
-                    text = "Cómo llegar y datos de contacto",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = KahuMutedText
-                )
+                Text(text = "Clínica", style = MaterialTheme.typography.headlineMedium, color = KahuDarkCoffee)
+                Text(text = "Cómo llegar y datos de contacto", style = MaterialTheme.typography.bodyMedium, color = KahuMutedText)
             }
-            KahuProfileAvatarButton(onClick = onOpenProfile)
+            ProfileAvatarButton(onClick = onOpenProfile)
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Mini-mapa estilizado (igual que Figma 04.1)
         MiniMapPreviewCard(
             onClick = {
-                if (uiState.hasLocationPermission) {
+                if (state.hasLocationPermission) {
                     openGoogleMapsRoute(context, clinic.location.latitude, clinic.location.longitude, clinic.name)
                 } else {
-                    onRequestLocationRationale()
+                    viewModel.openPermissionRationale()
                 }
             }
         )
@@ -137,21 +132,13 @@ fun ClinicScreen(
         Spacer(modifier = Modifier.height(14.dp))
 
         KahuCard {
-            Text(
-                text = clinic.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = KahuDarkCoffee
-            )
+            Text(text = clinic.name, style = MaterialTheme.typography.titleMedium, color = KahuDarkCoffee)
             Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = clinic.address,
-                style = MaterialTheme.typography.bodyMedium,
-                color = KahuMutedText
-            )
+            Text(text = clinic.address, style = MaterialTheme.typography.bodyMedium, color = KahuMutedText)
             Spacer(modifier = Modifier.height(10.dp))
             StatusChip(
-                text = uiState.distanceLabel,
-                backgroundColor = if (uiState.hasLocationPermission) KahuGreen else KahuTerracotta
+                text = state.distanceLabel,
+                backgroundColor = if (state.hasLocationPermission) KahuGreen else KahuTerracotta
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
@@ -160,14 +147,10 @@ fun ClinicScreen(
                 fontWeight = FontWeight.SemiBold,
                 color = KahuDarkCoffee
             )
-            Text(
-                text = "Tel. ${clinic.phone}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = KahuMutedText
-            )
+            Text(text = "Tel. ${clinic.phone}", style = MaterialTheme.typography.bodyMedium, color = KahuMutedText)
         }
 
-        uiState.manualFallbackNote?.let { note ->
+        state.manualFallbackNote?.let { note ->
             Spacer(modifier = Modifier.height(10.dp))
             Surface(
                 shape = RoundedCornerShape(12.dp),
@@ -185,13 +168,14 @@ fun ClinicScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        KahuPrimaryButton(
+        LoadingButton(
             text = "Cómo llegar",
+            isLoading = false,
             onClick = {
-                if (uiState.hasLocationPermission) {
+                if (state.hasLocationPermission) {
                     openGoogleMapsRoute(context, clinic.location.latitude, clinic.location.longitude, clinic.name)
                 } else {
-                    onRequestLocationRationale()
+                    viewModel.openPermissionRationale()
                 }
             }
         )
@@ -202,13 +186,15 @@ fun ClinicScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            KahuSecondaryButton(
+            SecondaryButton(
                 text = "Llamar",
+                icon = Icons.Default.Phone,
                 onClick = { openDialer(context, clinic.phone) },
                 modifier = Modifier.weight(1f)
             )
-            KahuSecondaryButton(
+            SecondaryButton(
                 text = "Correo",
+                icon = Icons.Default.Email,
                 onClick = { openEmail(context, clinic.email) },
                 modifier = Modifier.weight(1f)
             )
@@ -229,22 +215,10 @@ fun ClinicScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "¿Tienes dudas?",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = KahuDarkCoffee
-                    )
-                    Text(
-                        text = "Escríbenos desde la app",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = KahuMutedText
-                    )
+                    Text(text = "¿Tienes dudas?", style = MaterialTheme.typography.titleMedium, color = KahuDarkCoffee)
+                    Text(text = "Escríbenos desde la app", style = MaterialTheme.typography.bodyMedium, color = KahuMutedText)
                 }
-                StatusChip(
-                    text = "Contáctanos",
-                    backgroundColor = KahuTerracotta,
-                    onClick = onOpenContactForm
-                )
+                StatusChip(text = "Contáctanos", backgroundColor = KahuTerracotta, onClick = onOpenContactForm)
             }
         }
 
@@ -272,7 +246,12 @@ private fun LocationPermissionScreen(
             modifier = Modifier.size(110.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(text = "📍", fontSize = 44.sp)
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = null,
+                    tint = KahuTerracotta,
+                    modifier = Modifier.size(50.dp)
+                )
             }
         }
         Spacer(modifier = Modifier.height(24.dp))
@@ -291,11 +270,7 @@ private fun LocationPermissionScreen(
         )
         Spacer(modifier = Modifier.height(24.dp))
         KahuCard {
-            Text(
-                text = "Si no la permites",
-                style = MaterialTheme.typography.titleMedium,
-                color = KahuDarkCoffee
-            )
+            Text(text = "Si no la permites", style = MaterialTheme.typography.titleMedium, color = KahuDarkCoffee)
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Puedes abrir Google Maps y escribir la dirección de la clínica a mano.",
@@ -304,10 +279,7 @@ private fun LocationPermissionScreen(
             )
         }
         Spacer(modifier = Modifier.height(32.dp))
-        KahuPrimaryButton(
-            text = "Permitir ubicación",
-            onClick = onAllowClick
-        )
+        LoadingButton(text = "Permitir ubicación", isLoading = false, onClick = onAllowClick)
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = "Ahora no",
@@ -332,14 +304,12 @@ private fun MiniMapPreviewCard(onClick: () -> Unit) {
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val gridColor = Color(0xFFDCCBB9)
-            val cols = 6
-            val rows = 4
-            for (i in 1 until cols) {
-                val x = size.width * i / cols
+            for (i in 1 until 6) {
+                val x = size.width * i / 6
                 drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2f)
             }
-            for (j in 1 until rows) {
-                val y = size.height * j / rows
+            for (j in 1 until 4) {
+                val y = size.height * j / 4
                 drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 2f)
             }
             val route = Path().apply {
@@ -347,14 +317,8 @@ private fun MiniMapPreviewCard(onClick: () -> Unit) {
                 lineTo(size.width * 0.42f, size.height * 0.56f)
                 lineTo(size.width * 0.74f, size.height * 0.32f)
             }
-            drawPath(
-                path = route,
-                color = Color(0xFFB5A393),
-                style = Stroke(width = 10f, cap = StrokeCap.Round)
-            )
-            // Punto azul usuario
+            drawPath(route, color = Color(0xFFB5A393), style = Stroke(width = 10f, cap = StrokeCap.Round))
             drawCircle(Color(0xFF3B82F6), radius = 14f, center = Offset(size.width * 0.24f, size.height * 0.70f))
-            // Pin terracota clínica
             drawCircle(Color(0xFFB56547), radius = 18f, center = Offset(size.width * 0.74f, size.height * 0.30f))
         }
         Text(
@@ -370,17 +334,14 @@ private fun MiniMapPreviewCard(onClick: () -> Unit) {
 
 fun openGoogleMapsRoute(context: Context, lat: Double, lng: Double, label: String) {
     val uri = Uri.parse("geo:$lat,$lng?q=$lat,$lng(${Uri.encode(label)})")
-    val intent = Intent(Intent.ACTION_VIEW, uri)
-    runCatching { context.startActivity(intent) }
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
 }
 
 fun openDialer(context: Context, phone: String) {
     val clean = phone.filter { it.isDigit() || it == '+' }
-    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$clean"))
-    runCatching { context.startActivity(intent) }
+    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$clean"))) }
 }
 
 fun openEmail(context: Context, email: String) {
-    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email"))
-    runCatching { context.startActivity(intent) }
+    runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email"))) }
 }

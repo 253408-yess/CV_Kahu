@@ -1,7 +1,6 @@
 package com.upchiapas.kahu.features.auth.presentation.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,21 +14,29 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.upchiapas.kahu.core.ui.KahuCard
-import com.upchiapas.kahu.core.ui.KahuSecondaryButton
-import com.upchiapas.kahu.core.ui.StatusChip
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.upchiapas.kahu.features.auth.domain.model.UserRole
+import com.upchiapas.kahu.features.auth.presentation.viewmodels.ProfileViewModel
+import com.upchiapas.kahu.ui.components.BackHeaderRow
+import com.upchiapas.kahu.ui.components.KahuCard
+import com.upchiapas.kahu.ui.components.SecondaryButton
+import com.upchiapas.kahu.ui.components.StatusChip
 import com.upchiapas.kahu.ui.theme.KahuCream
 import com.upchiapas.kahu.ui.theme.KahuDarkCoffee
 import com.upchiapas.kahu.ui.theme.KahuMutedText
@@ -40,14 +47,18 @@ import com.upchiapas.kahu.ui.theme.KahuWhite
 
 @Composable
 fun ProfileScreen(
-    uiState: ProfileUiState,
     onBackClick: () -> Unit,
-    onToggleBiometric: (Boolean) -> Unit,
-    onToggleNotifications: (Boolean) -> Unit,
-    onLogoutClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onLoggedOut: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ProfileViewModel = hiltViewModel()
 ) {
-    val user = uiState.user
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.loggedOut) {
+        if (state.loggedOut) onLoggedOut()
+    }
+
+    val user = state.user
     val roleLabel = if (user?.role == UserRole.ADMIN) "Admin" else "Tutor"
 
     Column(
@@ -55,17 +66,9 @@ fun ProfileScreen(
             .fillMaxSize()
             .background(KahuCream)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+            .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
-        Text(
-            text = "← Volver",
-            color = KahuDarkCoffee,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier
-                .clickable(onClick = onBackClick)
-                .padding(vertical = 8.dp)
-        )
+        BackHeaderRow(onBackClick = onBackClick)
 
         Text(
             text = "Mi perfil",
@@ -85,7 +88,12 @@ fun ProfileScreen(
                 modifier = Modifier.size(84.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(text = "👤", fontSize = 36.sp)
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = KahuTerracotta,
+                        modifier = Modifier.size(44.dp)
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -96,7 +104,7 @@ fun ProfileScreen(
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = user?.email ?: "",
+                text = user?.email.orEmpty(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = KahuMutedText
             )
@@ -106,39 +114,32 @@ fun ProfileScreen(
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        Text(
-            text = "SEGURIDAD",
-            style = MaterialTheme.typography.labelSmall,
-            color = KahuMutedText
-        )
+        Text(text = "SEGURIDAD", style = MaterialTheme.typography.labelSmall, color = KahuMutedText)
         Spacer(modifier = Modifier.height(8.dp))
         PreferenceSwitchCard(
             title = "Entrar con huella",
             subtitle = "Úsala en lugar de la contraseña",
-            checked = uiState.biometricEnabled,
-            onCheckedChange = onToggleBiometric
+            checked = state.biometricEnabled,
+            onCheckedChange = viewModel::onToggleBiometric
         )
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Text(
-            text = "NOTIFICACIONES",
-            style = MaterialTheme.typography.labelSmall,
-            color = KahuMutedText
-        )
+        Text(text = "NOTIFICACIONES", style = MaterialTheme.typography.labelSmall, color = KahuMutedText)
         Spacer(modifier = Modifier.height(8.dp))
         PreferenceSwitchCard(
             title = "Avisos de citas",
             subtitle = "Confirmaciones y recordatorios",
-            checked = uiState.notificationsEnabled,
-            onCheckedChange = onToggleNotifications
+            checked = state.notificationsEnabled,
+            onCheckedChange = viewModel::onToggleNotifications
         )
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        KahuSecondaryButton(
+        SecondaryButton(
             text = "Cerrar sesión",
-            onClick = onLogoutClick,
+            icon = Icons.AutoMirrored.Filled.Logout,
+            onClick = viewModel::logout,
             borderColor = KahuRed,
             textColor = KahuRed,
             modifier = Modifier.fillMaxWidth()
@@ -168,16 +169,8 @@ private fun PreferenceSwitchCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = KahuDarkCoffee
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = KahuMutedText
-                )
+                Text(text = title, style = MaterialTheme.typography.titleMedium, color = KahuDarkCoffee)
+                Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = KahuMutedText)
             }
             Switch(
                 checked = checked,

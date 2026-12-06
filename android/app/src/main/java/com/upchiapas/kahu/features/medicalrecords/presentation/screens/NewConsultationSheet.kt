@@ -1,6 +1,5 @@
 package com.upchiapas.kahu.features.medicalrecords.presentation.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,21 +11,27 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.upchiapas.kahu.core.ui.KahuPrimaryButton
-import com.upchiapas.kahu.core.ui.KahuTextField
-import com.upchiapas.kahu.core.ui.StatusChip
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.upchiapas.kahu.features.medicalrecords.presentation.viewmodels.NewConsultationViewModel
 import com.upchiapas.kahu.features.pets.domain.model.Pet
-import com.upchiapas.kahu.features.pets.presentation.viewmodels.NewConsultationFormState
+import com.upchiapas.kahu.ui.components.FormField
+import com.upchiapas.kahu.ui.components.LoadingButton
+import com.upchiapas.kahu.ui.components.StatusChip
 import com.upchiapas.kahu.ui.theme.KahuDarkCoffee
 import com.upchiapas.kahu.ui.theme.KahuGreen
 import com.upchiapas.kahu.ui.theme.KahuMutedText
@@ -39,15 +44,12 @@ import com.upchiapas.kahu.ui.theme.KahuWhite
 @Composable
 fun NewConsultationSheet(
     pet: Pet,
-    formState: NewConsultationFormState,
-    onReasonChange: (String) -> Unit,
-    onDiagnosisChange: (String) -> Unit,
-    onTreatmentChange: (String) -> Unit,
-    onWeightChange: (String) -> Unit,
-    onNextCheckupChange: (String) -> Unit,
-    onSaveClick: () -> Unit,
-    onDismiss: () -> Unit
+    onSaved: () -> Unit,
+    onDismiss: () -> Unit,
+    viewModel: NewConsultationViewModel = hiltViewModel()
 ) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = KahuSand,
@@ -64,26 +66,17 @@ fun NewConsultationSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Nueva consulta",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = KahuTerracotta
-                )
-                Text(
-                    text = "✕",
-                    fontSize = 20.sp,
-                    color = KahuDarkCoffee,
-                    modifier = Modifier
-                        .clickable(onClick = onDismiss)
-                        .padding(6.dp)
-                )
+                Text(text = "Nueva consulta", style = MaterialTheme.typography.titleLarge, color = KahuTerracotta)
+                IconButton(onClick = onDismiss) {
+                    Icon(imageVector = Icons.Default.Close, contentDescription = "Cerrar", tint = KahuDarkCoffee)
+                }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = KahuWhite.copy(alpha = 0.7f),
+                color = KahuWhite.copy(alpha = 0.72f),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
@@ -95,38 +88,41 @@ fun NewConsultationSheet(
             }
 
             Spacer(modifier = Modifier.height(10.dp))
-            KahuTextField(
-                value = formState.reason,
-                onValueChange = onReasonChange,
-                placeholder = "Motivo de la consulta"
+            FormField(
+                label = "Motivo de la consulta",
+                value = state.reason,
+                onValueChange = viewModel::onReasonChange,
+                error = state.errors["reason"]
             )
-            Spacer(modifier = Modifier.height(10.dp))
-            KahuTextField(
-                value = formState.diagnosis,
-                onValueChange = onDiagnosisChange,
-                placeholder = "Diagnóstico"
+            Spacer(modifier = Modifier.height(6.dp))
+            FormField(
+                label = "Diagnóstico",
+                value = state.diagnosis,
+                onValueChange = viewModel::onDiagnosisChange,
+                error = state.errors["diagnosis"]
             )
-            Spacer(modifier = Modifier.height(10.dp))
-            KahuTextField(
-                value = formState.treatment,
-                onValueChange = onTreatmentChange,
-                placeholder = "Tratamiento / indicaciones",
+            Spacer(modifier = Modifier.height(6.dp))
+            FormField(
+                label = "Tratamiento / indicaciones",
+                value = state.treatment,
+                onValueChange = viewModel::onTreatmentChange,
+                error = state.errors["treatment"],
                 singleLine = false,
                 minLines = 3
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KahuTextField(
-                    value = formState.weightKg,
-                    onValueChange = onWeightChange,
-                    placeholder = "Peso (kg)",
+                FormField(
+                    label = "Peso (kg)",
+                    value = state.weightKg,
+                    onValueChange = viewModel::onWeightChange,
                     modifier = Modifier.weight(1f)
                 )
-                KahuTextField(
-                    value = formState.nextCheckup,
-                    onValueChange = onNextCheckupChange,
-                    placeholder = "Próxima revisión",
+                FormField(
+                    label = "Próxima revisión",
+                    value = state.nextCheckup,
+                    onValueChange = viewModel::onNextCheckupChange,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -142,15 +138,16 @@ fun NewConsultationSheet(
                 )
             }
 
-            formState.error?.let { err ->
+            state.generalError?.let { err ->
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(text = err, color = KahuRed, style = MaterialTheme.typography.bodyMedium)
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
-            KahuPrimaryButton(
+            Spacer(modifier = Modifier.height(16.dp))
+            LoadingButton(
                 text = "Guardar consulta",
-                onClick = onSaveClick
+                isLoading = state.isSaving,
+                onClick = { viewModel.save(petId = pet.id, onSaved = onSaved) }
             )
             Spacer(modifier = Modifier.height(24.dp))
         }

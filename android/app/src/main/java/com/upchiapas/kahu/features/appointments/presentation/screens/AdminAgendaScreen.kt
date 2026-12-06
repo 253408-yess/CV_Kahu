@@ -16,15 +16,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.upchiapas.kahu.core.ui.KahuCard
-import com.upchiapas.kahu.core.ui.KahuProfileAvatarButton
-import com.upchiapas.kahu.core.ui.StatusChip
-import com.upchiapas.kahu.core.ui.statusColorFor
-import com.upchiapas.kahu.features.appointments.domain.model.Appointment
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.upchiapas.kahu.features.appointments.domain.model.AppointmentStatus
+import com.upchiapas.kahu.features.appointments.presentation.components.DateSwitcherBar
+import com.upchiapas.kahu.features.appointments.presentation.viewmodels.AdminAgendaViewModel
+import com.upchiapas.kahu.ui.components.KahuCard
+import com.upchiapas.kahu.ui.components.ProfileAvatarButton
+import com.upchiapas.kahu.ui.components.StatusChip
+import com.upchiapas.kahu.ui.components.statusColorFor
 import com.upchiapas.kahu.ui.theme.KahuCream
 import com.upchiapas.kahu.ui.theme.KahuDarkCoffee
 import com.upchiapas.kahu.ui.theme.KahuLightOrange
@@ -33,16 +37,11 @@ import com.upchiapas.kahu.ui.theme.KahuRed
 
 @Composable
 fun AdminAgendaScreen(
-    currentDateLabel: String,
-    appointments: List<Appointment>,
-    onPreviousDate: () -> Unit,
-    onNextDate: () -> Unit,
-    onConfirmAppointment: (String) -> Unit,
-    onCancelAppointment: (String) -> Unit,
     onOpenProfile: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: AdminAgendaViewModel = hiltViewModel()
 ) {
-    val dayAppointments = appointments.filter { it.dateLabel == currentDateLabel }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -57,52 +56,40 @@ fun AdminAgendaScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text(
-                    text = "Agenda del Día",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = KahuDarkCoffee
-                )
-                Text(
-                    text = "Agenda / Citas",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = KahuMutedText
-                )
+                Text(text = "Agenda del Día", style = MaterialTheme.typography.headlineMedium, color = KahuDarkCoffee)
+                Text(text = "Agenda / Citas", style = MaterialTheme.typography.bodyMedium, color = KahuMutedText)
             }
-            KahuProfileAvatarButton(onClick = onOpenProfile)
+            ProfileAvatarButton(onClick = onOpenProfile)
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         DateSwitcherBar(
-            dateLabel = currentDateLabel,
-            onPrevious = onPreviousDate,
-            onNext = onNextDate
+            dateLabel = state.currentDateLabel,
+            onPrevious = viewModel::previousDate,
+            onNext = viewModel::nextDate
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        if (dayAppointments.isEmpty()) {
+        if (state.appointments.isEmpty()) {
             KahuCard {
                 Text(
-                    text = "No hay citas registradas para $currentDateLabel.",
+                    text = "No hay citas registradas para ${state.currentDateLabel}.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = KahuMutedText
                 )
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                dayAppointments.forEach { apt ->
+                state.appointments.forEach { apt ->
                     KahuCard {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = apt.timeSlot,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = KahuDarkCoffee
-                            )
+                            Text(text = apt.timeSlot, style = MaterialTheme.typography.titleMedium, color = KahuDarkCoffee)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 StatusChip(
                                     text = apt.status.displayLabel,
@@ -113,28 +100,16 @@ fun AdminAgendaScreen(
                                     StatusChip(
                                         text = "Confirmar",
                                         backgroundColor = KahuLightOrange,
-                                        onClick = { onConfirmAppointment(apt.id) }
+                                        onClick = { viewModel.confirmAppointment(apt.id) }
                                     )
                                 }
                             }
                         }
 
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = apt.petName,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = KahuDarkCoffee
-                        )
-                        Text(
-                            text = "Dueño: ${apt.ownerName}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = KahuMutedText
-                        )
-                        Text(
-                            text = "Motivo: ${apt.reason}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = KahuMutedText
-                        )
+                        Text(text = apt.petName, style = MaterialTheme.typography.titleMedium, color = KahuDarkCoffee)
+                        Text(text = "Dueño: ${apt.ownerName}", style = MaterialTheme.typography.bodyMedium, color = KahuMutedText)
+                        Text(text = "Motivo: ${apt.reason}", style = MaterialTheme.typography.bodyMedium, color = KahuMutedText)
 
                         if (apt.status == AppointmentStatus.PENDING || apt.status == AppointmentStatus.CONFIRMED) {
                             Spacer(modifier = Modifier.height(10.dp))
@@ -143,7 +118,7 @@ fun AdminAgendaScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = KahuRed,
                                 modifier = Modifier
-                                    .clickable { onCancelAppointment(apt.id) }
+                                    .clickable { viewModel.cancelAppointment(apt.id) }
                                     .padding(vertical = 4.dp)
                             )
                         }

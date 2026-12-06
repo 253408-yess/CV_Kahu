@@ -11,21 +11,24 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.upchiapas.kahu.core.ui.KahuPrimaryButton
-import com.upchiapas.kahu.core.ui.KahuTextField
-import com.upchiapas.kahu.features.contact.presentation.viewmodels.ContactFormState
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.upchiapas.kahu.features.contact.presentation.viewmodels.ContactViewModel
+import com.upchiapas.kahu.ui.components.BackHeaderRow
+import com.upchiapas.kahu.ui.components.FormField
+import com.upchiapas.kahu.ui.components.LoadingButton
 import com.upchiapas.kahu.ui.theme.KahuCream
 import com.upchiapas.kahu.ui.theme.KahuDarkCoffee
 import com.upchiapas.kahu.ui.theme.KahuGreen
@@ -35,16 +38,11 @@ import com.upchiapas.kahu.ui.theme.KahuSand
 
 @Composable
 fun ContactScreen(
-    formState: ContactFormState,
-    clinicPhone: String,
-    onNameChange: (String) -> Unit,
-    onEmailChange: (String) -> Unit,
-    onSubjectChange: (String) -> Unit,
-    onMessageChange: (String) -> Unit,
-    onSendClick: () -> Unit,
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: ContactViewModel = hiltViewModel()
 ) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     Column(
@@ -53,30 +51,14 @@ fun ContactScreen(
             .background(KahuCream)
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 16.dp)
+            .padding(horizontal = 22.dp, vertical = 12.dp)
     ) {
-        Text(
-            text = "← Volver",
-            color = KahuDarkCoffee,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier
-                .clickable(onClick = onBackClick)
-                .padding(vertical = 6.dp)
-        )
+        BackHeaderRow(onBackClick = onBackClick)
 
-        Text(
-            text = "Contáctanos",
-            style = MaterialTheme.typography.headlineMedium,
-            color = KahuDarkCoffee
-        )
-        Text(
-            text = "Te respondemos por correo",
-            style = MaterialTheme.typography.bodyMedium,
-            color = KahuMutedText
-        )
+        Text(text = "Contáctanos", style = MaterialTheme.typography.headlineMedium, color = KahuDarkCoffee)
+        Text(text = "Te respondemos por correo", style = MaterialTheme.typography.bodyMedium, color = KahuMutedText)
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         Surface(
             shape = RoundedCornerShape(20.dp),
@@ -84,50 +66,47 @@ fun ContactScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
-                Text("Nombre", style = MaterialTheme.typography.labelSmall, color = KahuMutedText)
-                Spacer(modifier = Modifier.height(4.dp))
-                KahuTextField(
-                    value = formState.name,
-                    onValueChange = onNameChange,
-                    placeholder = "Tu nombre"
+                FormField(
+                    label = "Nombre",
+                    value = state.name,
+                    onValueChange = viewModel::onNameChange,
+                    error = state.errors["name"]
                 )
+                Spacer(modifier = Modifier.height(6.dp))
 
-                Spacer(modifier = Modifier.height(12.dp))
-                Text("Correo", style = MaterialTheme.typography.labelSmall, color = KahuMutedText)
-                Spacer(modifier = Modifier.height(4.dp))
-                KahuTextField(
-                    value = formState.email,
-                    onValueChange = onEmailChange,
-                    placeholder = "tu@correo.com",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                FormField(
+                    label = "Correo",
+                    value = state.email,
+                    onValueChange = viewModel::onEmailChange,
+                    error = state.errors["email"],
+                    keyboardType = KeyboardType.Email
                 )
+                Spacer(modifier = Modifier.height(6.dp))
 
-                Spacer(modifier = Modifier.height(12.dp))
-                Text("Asunto", style = MaterialTheme.typography.labelSmall, color = KahuMutedText)
-                Spacer(modifier = Modifier.height(4.dp))
-                KahuTextField(
-                    value = formState.subject,
-                    onValueChange = onSubjectChange,
-                    placeholder = "Asunto"
+                FormField(
+                    label = "Asunto",
+                    value = state.subject,
+                    onValueChange = viewModel::onSubjectChange,
+                    error = state.errors["subject"]
                 )
+                Spacer(modifier = Modifier.height(6.dp))
 
-                Spacer(modifier = Modifier.height(12.dp))
-                Text("Mensaje", style = MaterialTheme.typography.labelSmall, color = KahuMutedText)
-                Spacer(modifier = Modifier.height(4.dp))
-                KahuTextField(
-                    value = formState.message,
-                    onValueChange = onMessageChange,
+                FormField(
+                    label = "Mensaje",
                     placeholder = "Escribe tu mensaje...",
+                    value = state.message,
+                    onValueChange = viewModel::onMessageChange,
+                    error = state.errors["message"],
                     singleLine = false,
                     minLines = 4
                 )
 
-                formState.error?.let { err ->
+                state.generalError?.let { err ->
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(text = err, color = KahuRed, style = MaterialTheme.typography.bodyMedium)
                 }
 
-                if (formState.sentSuccess) {
+                if (state.sentSuccess) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "¡Mensaje enviado! La clínica te responderá pronto.",
@@ -138,10 +117,10 @@ fun ContactScreen(
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
-                KahuPrimaryButton(
+                LoadingButton(
                     text = "Enviar mensaje",
-                    onClick = onSendClick,
-                    isLoading = formState.isSending
+                    isLoading = state.isSending,
+                    onClick = viewModel::submit
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
@@ -160,7 +139,7 @@ fun ContactScreen(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .clickable { openDialer(context, clinicPhone) }
+                .clickable { openDialer(context, state.clinicPhone) }
                 .padding(vertical = 8.dp)
         )
     }
