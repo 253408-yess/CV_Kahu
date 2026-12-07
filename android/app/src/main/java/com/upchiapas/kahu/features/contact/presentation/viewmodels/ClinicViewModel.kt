@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.upchiapas.kahu.core.hardware.location.domain.usecase.CalculateClinicDistanceUseCase
 import com.upchiapas.kahu.features.contact.domain.model.ClinicInfo
 import com.upchiapas.kahu.features.contact.domain.usecase.GetClinicInfoUseCase
+import com.upchiapas.kahu.features.contact.domain.usecase.RefreshClinicInfoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,21 +25,31 @@ data class ClinicUiState(
 @HiltViewModel
 class ClinicViewModel @Inject constructor(
     getClinicInfoUseCase: GetClinicInfoUseCase,
+    private val refreshClinicInfoUseCase: RefreshClinicInfoUseCase,
     private val calculateClinicDistanceUseCase: CalculateClinicDistanceUseCase
 ) : ViewModel() {
 
-    private val clinicInfo = getClinicInfoUseCase()
-
     private val _uiState = MutableStateFlow(
         ClinicUiState(
-            clinicInfo = clinicInfo,
+            clinicInfo = getClinicInfoUseCase(),
             hasLocationPermission = calculateClinicDistanceUseCase.hasPermission()
         )
     )
     val uiState: StateFlow<ClinicUiState> = _uiState.asStateFlow()
 
     init {
+        refreshClinic()
         refreshDistance()
+    }
+
+    // Pide los datos reales de la clínica a la API; si falla, se queda con los últimos conocidos.
+    private fun refreshClinic() {
+        viewModelScope.launch {
+            refreshClinicInfoUseCase().onSuccess { fresh ->
+                _uiState.update { it.copy(clinicInfo = fresh) }
+                refreshDistance()
+            }
+        }
     }
 
     fun refreshDistance() {
@@ -46,7 +57,7 @@ class ClinicViewModel @Inject constructor(
         _uiState.update { it.copy(hasLocationPermission = granted) }
         if (granted) {
             viewModelScope.launch {
-                val dist = calculateClinicDistanceUseCase(clinicInfo.location)
+                val dist = calculateClinicDistanceUseCase(_uiState.value.clinicInfo.location)
                 _uiState.update {
                     it.copy(
                         distanceLabel = dist?.formattedText ?: "A 2.4 km de ti",
@@ -64,7 +75,7 @@ class ClinicViewModel @Inject constructor(
             it.copy(
                 hasLocationPermission = granted,
                 showPermissionRationale = false,
-                manualFallbackNote = if (granted) null else "Puedes abrir Google Maps y escribir: ${clinicInfo.address}"
+                manualFallbackNote = if (granted) null else "Puedes abrir Google Maps y escribir: ${_uiState.value.clinicInfo.address}"
             )
         }
         if (granted) refreshDistance()

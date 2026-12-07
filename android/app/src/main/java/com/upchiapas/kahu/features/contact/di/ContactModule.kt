@@ -1,6 +1,6 @@
 package com.upchiapas.kahu.features.contact.di
 
-import com.upchiapas.kahu.features.contact.data.repository.InMemoryContactRepository
+import com.upchiapas.kahu.features.contact.data.repository.ApiContactRepository
 import com.upchiapas.kahu.features.contact.domain.repository.ContactRepository
 import dagger.Binds
 import dagger.Module
@@ -15,6 +15,6 @@ abstract class ContactModule {
     @Binds
     @Singleton
     abstract fun bindContactRepository(
-        impl: InMemoryContactRepository
+        impl: ApiContactRepository
     ): ContactRepository
 }

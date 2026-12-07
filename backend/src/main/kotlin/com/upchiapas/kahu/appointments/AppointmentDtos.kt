@@ -25,6 +25,20 @@ data class CreateAppointmentRequest(
     val reason: String?
 )
 
+// PUT /api/v1/appointments/{id}  (el cliente edita su cita mientras está PENDING)
+data class UpdateAppointmentRequest(
+    @field:NotNull(message = "date es obligatoria (yyyy-MM-dd)")
+    val date: LocalDate?,
+
+    @field:NotBlank(message = "timeSlot es obligatorio")
+    @field:Pattern(regexp = "^([01]\\d|2[0-3]):[0-5]\\d$", message = "timeSlot debe tener formato HH:mm")
+    val timeSlot: String?,
+
+    @field:NotBlank(message = "reason es obligatorio")
+    @field:Size(min = 3, max = 500, message = "reason debe tener entre 3 y 500 caracteres")
+    val reason: String?
+)
+
 // PATCH /api/v1/appointments/{id}/status
 data class UpdateStatusRequest(
     @field:NotNull(message = "status es obligatorio")

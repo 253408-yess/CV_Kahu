@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Solo en debug: permite http:// hacia tu computadora mientras la API no tenga HTTPS.
+         Al desplegar con HTTPS este archivo ya no hace falta. -->
+    <application
+        android:usesCleartextTraffic="true"
+        tools:targetApi="m" />
+
+</manifest>

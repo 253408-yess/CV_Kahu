@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -41,6 +42,12 @@ class AppointmentController(
 
     @GetMapping("/{id}")
     fun get(@PathVariable("id") id: Long): AppointmentResponse = service.get(currentUser.current(), id)
+
+    @PutMapping("/{id}")
+    fun update(
+        @PathVariable("id") id: Long,
+        @Valid @RequestBody request: UpdateAppointmentRequest
+    ): AppointmentResponse = service.update(currentUser.current(), id, request)
 
     @PatchMapping("/{id}/status")
     fun updateStatus(

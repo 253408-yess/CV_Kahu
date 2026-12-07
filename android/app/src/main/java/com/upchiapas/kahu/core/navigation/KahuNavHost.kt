@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +21,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.upchiapas.kahu.core.notifications.KahuNotifications
 import com.upchiapas.kahu.features.appointments.presentation.screens.AdminAgendaScreen
 import com.upchiapas.kahu.features.appointments.presentation.screens.NewAppointmentSheet
 import com.upchiapas.kahu.features.appointments.presentation.screens.TutorAppointmentsScreen
@@ -60,7 +62,9 @@ object Routes {
 
 @Composable
 fun KahuNavHost(
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    pendingScreen: String? = null,
+    onPendingScreenHandled: () -> Unit = {}
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -98,6 +102,22 @@ fun KahuNavHost(
             launchSingleTop = true
             restoreState = true
         }
+    }
+
+    // Deep link de notificaciones: espera a que haya una pantalla principal (sesión iniciada)
+    // y entonces abre la pantalla pedida según el rol.
+    LaunchedEffect(pendingScreen, currentRoute) {
+        if (pendingScreen == null) return@LaunchedEffect
+        val isAdminHome = currentRoute in adminBarRoutes
+        val isTutorHome = currentRoute in tutorBarRoutes
+        if (!isAdminHome && !isTutorHome) return@LaunchedEffect
+        val target = when (pendingScreen) {
+            KahuNotifications.SCREEN_APPOINTMENTS ->
+                if (isAdminHome) Routes.ADMIN_AGENDA else Routes.TUTOR_APPOINTMENTS
+            else -> null
+        }
+        if (target != null) navigateTab(target)
+        onPendingScreenHandled()
     }
 
     Scaffold(

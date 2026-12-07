@@ -22,6 +22,8 @@ class InMemoryContactRepository @Inject constructor() : ContactRepository {
         location = GeoPoint(latitude = 16.7569, longitude = -93.1292)
     )
 
+    override suspend fun refreshClinicInfo(): ClinicInfo = getClinicInfo()
+
     override suspend fun sendMessage(message: ContactMessage) {
         delay(350)
         sentMessages.add(message)

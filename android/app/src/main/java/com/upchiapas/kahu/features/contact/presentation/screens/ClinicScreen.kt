@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Phone
@@ -198,6 +199,12 @@ fun ClinicScreen(
                 onClick = { openEmail(context, clinic.email) },
                 modifier = Modifier.weight(1f)
             )
+            SecondaryButton(
+                text = "WhatsApp",
+                icon = Icons.Default.Chat,
+                onClick = { openWhatsApp(context, clinic.phone) },
+                modifier = Modifier.weight(1f)
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -340,6 +347,14 @@ fun openGoogleMapsRoute(context: Context, lat: Double, lng: Double, label: Strin
 fun openDialer(context: Context, phone: String) {
     val clean = phone.filter { it.isDigit() || it == '+' }
     runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$clean"))) }
+}
+
+/** Abre el chat de WhatsApp con la clínica. Si el teléfono tiene 10 dígitos se le antepone la lada de México (52). */
+fun openWhatsApp(context: Context, phone: String, message: String = "Hola, quiero información de Kahú") {
+    val digits = phone.filter { it.isDigit() }
+    val international = if (digits.length == 10) "52$digits" else digits
+    val uri = Uri.parse("https://wa.me/$international?text=${Uri.encode(message)}")
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
 }
 
 fun openEmail(context: Context, email: String) {

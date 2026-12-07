@@ -39,13 +39,13 @@ WHERE u.email = 'tutor@kahu.com'
 
 -- Cita inicial de ejemplo
 INSERT INTO appointments (pet_id, tutor_id, appointment_date, time_slot, reason, status)
-SELECT p.id, u.id, CURRENT_DATE, '10:00 AM', 'Vacunación Anual', 'PENDING'
+SELECT p.id, u.id, CURRENT_DATE, '10:00', 'Vacunación Anual', 'PENDING'
 FROM pets p
 JOIN users u ON u.id = p.owner_id
 WHERE u.email = 'tutor@kahu.com' AND p.name = 'Luna'
   AND NOT EXISTS (
       SELECT 1 FROM appointments a
-      WHERE a.appointment_date = CURRENT_DATE AND a.time_slot = '10:00 AM'
+      WHERE a.appointment_date = CURRENT_DATE AND a.time_slot = '10:00'
         AND a.status IN ('PENDING', 'CONFIRMED')
   );
 

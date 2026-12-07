@@ -3,6 +3,7 @@ package com.upchiapas.kahu.features.contact.domain.usecase
 import com.upchiapas.kahu.features.contact.domain.model.ContactMessage
 import com.upchiapas.kahu.features.contact.domain.repository.ContactRepository
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 class SendContactMessageUseCase @Inject constructor(
     private val repository: ContactRepository
@@ -26,14 +27,21 @@ class SendContactMessageUseCase @Inject constructor(
             return Result.failure(Exception("El mensaje debe tener mínimo 10 caracteres"))
         }
 
-        repository.sendMessage(
-            ContactMessage(
-                senderName = senderName.trim(),
-                senderEmail = senderEmail.trim(),
-                subject = subject.trim(),
-                body = body.trim()
+        // Si la API falla (sin red, 400, 401...), el mensaje de error llega a la pantalla.
+        return try {
+            repository.sendMessage(
+                ContactMessage(
+                    senderName = senderName.trim(),
+                    senderEmail = senderEmail.trim(),
+                    subject = subject.trim(),
+                    body = body.trim()
+                )
             )
-        )
-        return Result.success(Unit)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 }

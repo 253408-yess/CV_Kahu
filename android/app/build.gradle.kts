@@ -1,9 +1,15 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
 }
+
+// URL de la API. En el emulador, 10.0.2.2 es tu computadora.
+// Con un telefono real, agrega esta linea en C:\Users\TU_USUARIO\.gradle\gradle.properties (no se sube a git):
+//     kahu.apiBaseUrl=http://IP_DE_TU_PC:8080/
+val apiBaseUrl: String = providers.gradleProperty("kahu.apiBaseUrl").getOrElse("http://10.0.2.2:8080/")
 
 android {
     namespace = "com.upchiapas.kahu"
@@ -19,6 +25,8 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
     buildTypes {
@@ -34,6 +42,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -60,6 +69,12 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     ksp(libs.hilt.compiler)
+
+    // Red: Retrofit 3 + kotlinx.serialization + OkHttp
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
 
     // Pruebas
     testImplementation(libs.junit)
