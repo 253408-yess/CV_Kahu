@@ -6,11 +6,11 @@
 INSERT INTO users (full_name, email, phone, password_hash, role)
 VALUES
     ('Dra. Veterinaria', 'admin@kahu.com', '961 111 2233',
-     '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'ADMIN'),
+     '$2a$10$qRSen0ZnwFA9SMWfuSzh8.4tOwlprgw349g261KcGhbiyEB42ETye', 'ADMIN'),
     ('Yesenia Guillen', 'tutor@kahu.com', '961 234 5678',
-     '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'CLIENT'),
+     '$2a$10$qRSen0ZnwFA9SMWfuSzh8.4tOwlprgw349g261KcGhbiyEB42ETye', 'CLIENT'),
     ('Ana Torres', 'ana.torres@correo.com', '961 000 0000',
-     '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'CLIENT')
+     '$2a$10$qRSen0ZnwFA9SMWfuSzh8.4tOwlprgw349g261KcGhbiyEB42ETye', 'CLIENT')
 ON CONFLICT (email) DO NOTHING;
 
 INSERT INTO clinic_info (name, address, schedule, phone, email, latitude, longitude)
