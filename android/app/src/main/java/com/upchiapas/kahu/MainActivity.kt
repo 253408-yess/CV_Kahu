@@ -11,7 +11,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.upchiapas.kahu.core.datastore.SessionPreferences
 import com.upchiapas.kahu.core.navigation.KahuNavHost
+import com.upchiapas.kahu.core.navigation.Routes
+import com.upchiapas.kahu.core.network.SessionEventBus
 import com.upchiapas.kahu.core.notifications.KahuNotifications
+import com.upchiapas.kahu.features.auth.domain.model.UserRole
 import com.upchiapas.kahu.features.notifications.domain.usecase.RegisterDeviceUseCase
 import com.upchiapas.kahu.ui.theme.KahuTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -25,6 +28,9 @@ class MainActivity : ComponentActivity() {
     lateinit var sessionPreferences: SessionPreferences
 
     @Inject
+    lateinit var sessionEventBus: SessionEventBus
+
+    @Inject
     lateinit var registerDeviceUseCase: RegisterDeviceUseCase
 
     /** Pantalla que pidió una notificación al tocarla. KahuNavHost la abre cuando hay sesión y la limpia. */
@@ -34,12 +40,21 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         pendingScreen = intent?.getStringExtra(KahuNotifications.EXTRA_SCREEN)
-        if (!sessionPreferences.getAccessToken().isNullOrBlank()) {
+        val savedUser = sessionPreferences.getSavedUser()
+        val hasToken = !sessionPreferences.getAccessToken().isNullOrBlank()
+        val startDestination = if (savedUser != null && hasToken) {
+            if (savedUser.role == UserRole.ADMIN) Routes.ADMIN_AGENDA else Routes.TUTOR_HOME
+        } else {
+            Routes.LOGIN
+        }
+        if (hasToken) {
             lifecycleScope.launch { runCatching { registerDeviceUseCase() } }
         }
         setContent {
             KahuTheme {
                 KahuNavHost(
+                    startDestination = startDestination,
+                    unauthorizedEvents = sessionEventBus.unauthorizedEvents,
                     pendingScreen = pendingScreen,
                     onPendingScreenHandled = { pendingScreen = null }
                 )

@@ -39,6 +39,8 @@ import com.upchiapas.kahu.features.pets.presentation.screens.TutorHomeScreen
 import com.upchiapas.kahu.ui.components.BottomNavItem
 import com.upchiapas.kahu.ui.components.KahuBottomNavBar
 import com.upchiapas.kahu.ui.theme.KahuCream
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** Rutas tipadas de navegación (mismo patrón que AppNavHost en plantas). */
 object Routes {
@@ -63,6 +65,8 @@ object Routes {
 @Composable
 fun KahuNavHost(
     navController: NavHostController = rememberNavController(),
+    startDestination: String = Routes.LOGIN,
+    unauthorizedEvents: Flow<Unit> = emptyFlow(),
     pendingScreen: String? = null,
     onPendingScreenHandled: () -> Unit = {}
 ) {
@@ -104,6 +108,13 @@ fun KahuNavHost(
         }
     }
 
+    // Un HTTP 401 en cualquier endpoint protegido limpia sesión y regresa al Login.
+    LaunchedEffect(unauthorizedEvents) {
+        unauthorizedEvents.collect {
+            navigateClearingStack(Routes.LOGIN)
+        }
+    }
+
     // Deep link de notificaciones: espera a que haya una pantalla principal (sesión iniciada)
     // y entonces abre la pantalla pedida según el rol.
     LaunchedEffect(pendingScreen, currentRoute) {
@@ -139,7 +150,7 @@ fun KahuNavHost(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Routes.LOGIN,
+            startDestination = startDestination,
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Routes.LOGIN) {
