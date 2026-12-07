@@ -2,6 +2,7 @@ package com.upchiapas.kahu.features.appointments.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.upchiapas.kahu.features.appointments.domain.model.ClinicDateProvider
 import com.upchiapas.kahu.features.appointments.domain.usecase.CreateAppointmentUseCase
 import com.upchiapas.kahu.features.appointments.domain.usecase.GetAvailableSlotsUseCase
 import com.upchiapas.kahu.features.auth.domain.repository.AuthRepository
@@ -19,10 +20,10 @@ import kotlinx.coroutines.launch
 
 data class NewAppointmentUiState(
     val pets: List<Pet> = emptyList(),
-    val dates: List<String> = listOf("Hoy, 15 Nov", "Mañana, 16 Nov", "Mar, 17 Nov", "Mié, 18 Nov"),
+    val dates: List<String> = ClinicDateProvider.upcomingOpenDates(),
     val selectedPetId: String = "",
     val selectedPetName: String = "",
-    val selectedDate: String = "Hoy, 15 Nov",
+    val selectedDate: String = ClinicDateProvider.upcomingOpenDates().first(),
     val availableSlots: List<String> = emptyList(),
     val selectedSlot: String = "",
     val reason: String = "",
@@ -39,7 +40,10 @@ class NewAppointmentViewModel @Inject constructor(
     private val authRepository: AuthRepository
 ) : ViewModel() {
 
-    private val form = MutableStateFlow(NewAppointmentUiState())
+    private val openDates = ClinicDateProvider.upcomingOpenDates()
+    private val form = MutableStateFlow(
+        NewAppointmentUiState(dates = openDates, selectedDate = openDates.first())
+    )
 
     val uiState: StateFlow<NewAppointmentUiState> = combine(
         getPetsUseCase(),
@@ -48,10 +52,10 @@ class NewAppointmentViewModel @Inject constructor(
         val petId = current.selectedPetId.ifBlank { pets.firstOrNull()?.id.orEmpty() }
         val petName = current.selectedPetName.ifBlank { pets.firstOrNull()?.name.orEmpty() }
         current.copy(pets = pets, selectedPetId = petId, selectedPetName = petName)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NewAppointmentUiState())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), form.value)
 
     init {
-        refreshSlots("Hoy, 15 Nov")
+        refreshSlots(openDates.first())
     }
 
     fun onSelectPet(petId: String, petName: String) {

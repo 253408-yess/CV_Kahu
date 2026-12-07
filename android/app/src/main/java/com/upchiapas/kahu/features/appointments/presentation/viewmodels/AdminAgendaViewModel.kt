@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.upchiapas.kahu.features.appointments.domain.model.Appointment
 import com.upchiapas.kahu.features.appointments.domain.model.AppointmentStatus
+import com.upchiapas.kahu.features.appointments.domain.model.ClinicDateProvider
 import com.upchiapas.kahu.features.appointments.domain.usecase.GetAppointmentsUseCase
 import com.upchiapas.kahu.features.appointments.domain.usecase.UpdateAppointmentStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,7 +18,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class AdminAgendaUiState(
-    val currentDateLabel: String = "Hoy, 15 Nov",
+    val currentDateLabel: String = ClinicDateProvider.upcomingOpenDates().first(),
     val appointments: List<Appointment> = emptyList()
 )
 
@@ -27,7 +28,7 @@ class AdminAgendaViewModel @Inject constructor(
     private val updateAppointmentStatusUseCase: UpdateAppointmentStatusUseCase
 ) : ViewModel() {
 
-    private val dates = listOf("Hoy, 15 Nov", "Mañana, 16 Nov", "Mar, 17 Nov", "Mié, 18 Nov")
+    private val dates = ClinicDateProvider.upcomingOpenDates()
     private val selectedDateIndex = MutableStateFlow(0)
 
     val uiState: StateFlow<AdminAgendaUiState> = combine(

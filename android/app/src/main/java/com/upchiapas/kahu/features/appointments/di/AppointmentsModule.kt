@@ -1,6 +1,6 @@
 package com.upchiapas.kahu.features.appointments.di
 
-import com.upchiapas.kahu.features.appointments.data.repository.InMemoryAppointmentRepository
+import com.upchiapas.kahu.features.appointments.data.repository.ApiAppointmentRepository
 import com.upchiapas.kahu.features.appointments.domain.repository.AppointmentRepository
 import dagger.Binds
 import dagger.Module
@@ -15,6 +15,6 @@ abstract class AppointmentsModule {
     @Binds
     @Singleton
     abstract fun bindAppointmentRepository(
-        impl: InMemoryAppointmentRepository
+        impl: ApiAppointmentRepository
     ): AppointmentRepository
 }

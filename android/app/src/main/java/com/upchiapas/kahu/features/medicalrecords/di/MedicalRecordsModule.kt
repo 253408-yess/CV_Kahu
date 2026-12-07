@@ -1,6 +1,6 @@
 package com.upchiapas.kahu.features.medicalrecords.di
 
-import com.upchiapas.kahu.features.medicalrecords.data.repository.InMemoryMedicalRecordRepository
+import com.upchiapas.kahu.features.medicalrecords.data.repository.ApiMedicalRecordRepository
 import com.upchiapas.kahu.features.medicalrecords.domain.repository.MedicalRecordRepository
 import dagger.Binds
 import dagger.Module
@@ -15,6 +15,6 @@ abstract class MedicalRecordsModule {
     @Binds
     @Singleton
     abstract fun bindMedicalRecordRepository(
-        impl: InMemoryMedicalRecordRepository
+        impl: ApiMedicalRecordRepository
     ): MedicalRecordRepository
 }

@@ -1,6 +1,6 @@
 package com.upchiapas.kahu.features.pets.di
 
-import com.upchiapas.kahu.features.pets.data.repository.CachedPetRepository
+import com.upchiapas.kahu.features.pets.data.repository.ApiPetRepository
 import com.upchiapas.kahu.features.pets.domain.repository.PetRepository
 import dagger.Binds
 import dagger.Module
@@ -15,6 +15,6 @@ abstract class PetsModule {
     @Binds
     @Singleton
     abstract fun bindPetRepository(
-        impl: CachedPetRepository
+        impl: ApiPetRepository
     ): PetRepository
 }

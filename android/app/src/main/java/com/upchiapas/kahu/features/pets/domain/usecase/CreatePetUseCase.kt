@@ -3,6 +3,7 @@ package com.upchiapas.kahu.features.pets.domain.usecase
 import com.upchiapas.kahu.features.pets.domain.model.Pet
 import com.upchiapas.kahu.features.pets.domain.repository.PetRepository
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 class CreatePetUseCase @Inject constructor(
     private val repository: PetRepository
@@ -43,7 +44,13 @@ class CreatePetUseCase @Inject constructor(
             ownerPhone = ownerPhone.ifEmpty { "961 000 0000" },
             photoPath = photoPath
         )
-        repository.addPet(pet)
-        return Result.success(pet)
+        return try {
+            repository.addPet(pet)
+            Result.success(pet)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 }

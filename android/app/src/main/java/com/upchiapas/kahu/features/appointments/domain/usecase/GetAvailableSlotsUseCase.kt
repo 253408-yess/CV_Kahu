@@ -15,6 +15,7 @@ class GetAvailableSlotsUseCase @Inject constructor(
     )
 
     suspend operator fun invoke(dateLabel: String): List<String> {
+        repository.getAvailableSlots(dateLabel)?.let { return it }
         val occupied = repository.getOccupiedSlots(dateLabel)
         return clinicSchedule.filterNot { it in occupied }
     }

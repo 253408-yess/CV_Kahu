@@ -1,6 +1,6 @@
 package com.upchiapas.kahu.features.auth.di
 
-import com.upchiapas.kahu.features.auth.data.repository.FakeAuthRepository
+import com.upchiapas.kahu.features.auth.data.repository.ApiAuthRepository
 import com.upchiapas.kahu.features.auth.domain.repository.AuthRepository
 import dagger.Binds
 import dagger.Module
@@ -15,6 +15,6 @@ abstract class AuthModule {
     @Binds
     @Singleton
     abstract fun bindAuthRepository(
-        repository: FakeAuthRepository
+        repository: ApiAuthRepository
     ): AuthRepository
 }

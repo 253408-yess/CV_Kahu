@@ -8,6 +8,8 @@ import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 
+import kotlin.coroutines.cancellation.CancellationException
+
 class CreateMedicalRecordUseCase @Inject constructor(
     private val repository: MedicalRecordRepository
 ) {
@@ -57,7 +59,13 @@ class CreateMedicalRecordUseCase @Inject constructor(
             nextCheckup = nextCheckup.trim().ifEmpty { "En 6 meses" },
             type = type
         )
-        repository.addRecord(record)
-        return Result.success(record)
+        return try {
+            repository.addRecord(record)
+            Result.success(record)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 }

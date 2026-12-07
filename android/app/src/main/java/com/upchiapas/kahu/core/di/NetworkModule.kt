@@ -2,8 +2,12 @@ package com.upchiapas.kahu.core.di
 
 import com.upchiapas.kahu.BuildConfig
 import com.upchiapas.kahu.core.network.TemporaryIdentityInterceptor
+import com.upchiapas.kahu.features.appointments.data.remote.AppointmentApi
+import com.upchiapas.kahu.features.auth.data.datasources.remote.api.AuthApi
 import com.upchiapas.kahu.features.contact.data.remote.ContactApi
+import com.upchiapas.kahu.features.medicalrecords.data.datasources.remote.api.MedicalRecordApi
 import com.upchiapas.kahu.features.notifications.data.remote.DeviceApi
+import com.upchiapas.kahu.features.pets.data.datasources.remote.api.PetApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -46,6 +50,24 @@ object NetworkModule {
             .client(client)
             .addConverterFactory(json.asConverterFactory("application/json; charset=UTF-8".toMediaType()))
             .build()
+
+    @Provides
+    @Singleton
+    fun provideAuthApi(retrofit: Retrofit): AuthApi = retrofit.create(AuthApi::class.java)
+
+    @Provides
+    @Singleton
+    fun providePetApi(retrofit: Retrofit): PetApi = retrofit.create(PetApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideMedicalRecordApi(retrofit: Retrofit): MedicalRecordApi =
+        retrofit.create(MedicalRecordApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideAppointmentApi(retrofit: Retrofit): AppointmentApi =
+        retrofit.create(AppointmentApi::class.java)
 
     @Provides
     @Singleton
