@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.hilt.android)
 }
 
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // URL de la API. En el emulador, 10.0.2.2 es tu computadora.
 // Con un telefono real, agrega esta linea en C:\Users\TU_USUARIO\.gradle\gradle.properties (no se sube a git):
 //     kahu.apiBaseUrl=http://IP_DE_TU_PC:8080/
@@ -75,6 +79,10 @@ dependencies {
     implementation(libs.retrofit.converter.kotlinx.serialization)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
+
+    // Notificaciones Push: Firebase Cloud Messaging (FCM)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 
     // Pruebas
     testImplementation(libs.junit)

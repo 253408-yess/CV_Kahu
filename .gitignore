@@ -1,0 +1,8 @@
+# Secretos y credenciales locales (nunca subir a GitHub)
+backend/.env
+backend/secrets/
+android/app/google-services.json
+*.pem
+*.jks
+*.keystore
+Kahú reporte de diseño de interfaz.docx

@@ -35,7 +35,7 @@ object KahuNotifications {
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Citas y avisos de Kahú",
-            NotificationManager.IMPORTANCE_DEFAULT
+            NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Confirmaciones y recordatorios de tus citas"
         }
@@ -70,6 +70,7 @@ object KahuNotifications {
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pending)
             .build()

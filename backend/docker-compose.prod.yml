@@ -34,7 +34,10 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
       JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-604800}
       KAHU_ALLOW_DEBUG_HEADER: "false"
+      FIREBASE_CREDENTIALS_PATH: /app/secrets/firebase-service-account.json
       SERVER_PORT: "8080"
+    volumes:
+      - ./secrets:/app/secrets:ro
 
   caddy:
     image: caddy:2-alpine

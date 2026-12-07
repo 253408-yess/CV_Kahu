@@ -8,13 +8,24 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
+import com.upchiapas.kahu.core.datastore.SessionPreferences
 import com.upchiapas.kahu.core.navigation.KahuNavHost
 import com.upchiapas.kahu.core.notifications.KahuNotifications
+import com.upchiapas.kahu.features.notifications.domain.usecase.RegisterDeviceUseCase
 import com.upchiapas.kahu.ui.theme.KahuTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var sessionPreferences: SessionPreferences
+
+    @Inject
+    lateinit var registerDeviceUseCase: RegisterDeviceUseCase
 
     /** Pantalla que pidió una notificación al tocarla. KahuNavHost la abre cuando hay sesión y la limpia. */
     private var pendingScreen by mutableStateOf<String?>(null)
@@ -23,6 +34,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         pendingScreen = intent?.getStringExtra(KahuNotifications.EXTRA_SCREEN)
+        if (!sessionPreferences.getAccessToken().isNullOrBlank()) {
+            lifecycleScope.launch { runCatching { registerDeviceUseCase() } }
+        }
         setContent {
             KahuTheme {
                 KahuNavHost(
