@@ -32,12 +32,19 @@ class SharedPrefsSessionPreferences @Inject constructor(
         return User(name = name, email = email, phone = phone, role = role)
     }
 
+    override fun saveAccessToken(token: String) {
+        prefs.edit().putString(KEY_ACCESS_TOKEN, token).apply()
+    }
+
+    override fun getAccessToken(): String? = prefs.getString(KEY_ACCESS_TOKEN, null)
+
     override fun clearSession() {
         prefs.edit()
             .remove(KEY_NAME)
             .remove(KEY_EMAIL)
             .remove(KEY_PHONE)
             .remove(KEY_ROLE)
+            .remove(KEY_ACCESS_TOKEN)
             .apply()
     }
 
@@ -59,6 +66,7 @@ class SharedPrefsSessionPreferences @Inject constructor(
         private const val KEY_EMAIL = "user_email"
         private const val KEY_PHONE = "user_phone"
         private const val KEY_ROLE = "user_role"
+        private const val KEY_ACCESS_TOKEN = "access_token"
         private const val KEY_BIOMETRIC = "biometric_enabled"
         private const val KEY_NOTIFICATIONS = "notifications_enabled"
     }

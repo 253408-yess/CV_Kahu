@@ -16,12 +16,12 @@ class OpenApiConfig {
         .info(Info().title("Kahú API").version("v1"))
         .components(
             Components().addSecuritySchemes(
-                "debugUser",
+                "bearerAuth",
                 SecurityScheme()
-                    .type(SecurityScheme.Type.APIKEY)
-                    .`in`(SecurityScheme.In.HEADER)
-                    .name("X-Debug-User-Id")
+                    .type(SecurityScheme.Type.HTTP)
+                    .scheme("bearer")
+                    .bearerFormat("JWT")
             )
         )
-        .addSecurityItem(SecurityRequirement().addList("debugUser"))
+        .addSecurityItem(SecurityRequirement().addList("bearerAuth"))
 }

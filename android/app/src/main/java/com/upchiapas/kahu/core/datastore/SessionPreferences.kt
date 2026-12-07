@@ -9,6 +9,8 @@ import com.upchiapas.kahu.features.auth.domain.model.User
 interface SessionPreferences {
     fun saveUser(user: User)
     fun getSavedUser(): User?
+    fun saveAccessToken(token: String)
+    fun getAccessToken(): String?
     fun clearSession()
     fun isBiometricEnabled(): Boolean
     fun setBiometricEnabled(enabled: Boolean)
