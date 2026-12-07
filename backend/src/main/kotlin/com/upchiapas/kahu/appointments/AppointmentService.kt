@@ -7,6 +7,7 @@ import com.upchiapas.kahu.domain.entity.AppointmentStatus
 import com.upchiapas.kahu.domain.entity.UserRole
 import com.upchiapas.kahu.domain.repository.AppointmentRepository
 import com.upchiapas.kahu.domain.repository.PetRepository
+import com.upchiapas.kahu.notifications.NotificationDispatcher
 import java.time.LocalDate
 import java.time.LocalTime
 import org.springframework.dao.DataIntegrityViolationException
@@ -18,7 +19,8 @@ import org.springframework.transaction.annotation.Transactional
 class AppointmentService(
     private val appointments: AppointmentRepository,
     private val pets: PetRepository,
-    private val schedule: ClinicSchedule
+    private val schedule: ClinicSchedule,
+    private val notifications: NotificationDispatcher
 ) {
     private val active = listOf(AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED)
 
@@ -64,7 +66,40 @@ class AppointmentService(
         } catch (e: DataIntegrityViolationException) {
             throw slotTaken()
         }
+        notifications.notifyAdmins(
+            title = "Nueva solicitud de cita",
+            body = "${pet.name} · $date a las $slot (${saved.reason})",
+            data = mapOf("appointmentId" to saved.id.toString(), "screen" to "appointments")
+        )
         return saved.toResponse()
+    }
+
+    @Transactional
+    fun update(user: CurrentUser, id: Long, request: UpdateAppointmentRequest): AppointmentResponse {
+        if (user.role != UserRole.CLIENT) {
+            throw ApiException(HttpStatus.FORBIDDEN, "Solo el cliente edita su cita")
+        }
+        val appointment = find(user, id)
+        if (appointment.status != AppointmentStatus.PENDING) {
+            throw ApiException(HttpStatus.CONFLICT, "Solo se pueden editar citas pendientes")
+        }
+
+        val date = request.date!!
+        val slot = request.timeSlot!!
+        validateSlot(date, slot)
+
+        // Si no cambia de día ni de hora, el horario sigue siendo suyo: no hay choque posible.
+        val movedSlot = date != appointment.appointmentDate || slot != appointment.timeSlot
+        if (movedSlot && appointments.existsActiveSlot(date, slot, active)) throw slotTaken()
+
+        appointment.appointmentDate = date
+        appointment.timeSlot = slot
+        appointment.reason = request.reason!!.trim()
+        return try {
+            appointments.saveAndFlush(appointment).toResponse()
+        } catch (e: DataIntegrityViolationException) {
+            throw slotTaken()
+        }
     }
 
     @Transactional(readOnly = true)
@@ -95,7 +130,19 @@ class AppointmentService(
             )
         }
         appointment.status = newStatus
-        return appointments.saveAndFlush(appointment).toResponse()
+        val updated = appointments.saveAndFlush(appointment)
+        if (user.role == UserRole.ADMIN &&
+            (newStatus == AppointmentStatus.CONFIRMED || newStatus == AppointmentStatus.CANCELLED)
+        ) {
+            val statusTitle = if (newStatus == AppointmentStatus.CONFIRMED) "Cita confirmada" else "Cita cancelada"
+            notifications.notifyUser(
+                userId = updated.tutor.id!!,
+                title = statusTitle,
+                body = "${updated.pet.name} · ${updated.appointmentDate} ${updated.timeSlot}",
+                data = mapOf("appointmentId" to updated.id.toString(), "screen" to "appointments")
+            )
+        }
+        return updated.toResponse()
     }
 
     @Transactional(readOnly = true)
