@@ -5,6 +5,7 @@ import com.upchiapas.kahu.features.pets.data.datasources.local.dao.LocalPetStora
 import com.upchiapas.kahu.features.pets.data.datasources.remote.api.PetApi
 import com.upchiapas.kahu.features.pets.data.datasources.remote.models.CreatePetRequestDto
 import com.upchiapas.kahu.features.pets.data.datasources.remote.models.PetResponseDto
+import com.upchiapas.kahu.features.pets.data.datasources.remote.models.UpdatePetRequestDto
 import com.upchiapas.kahu.features.pets.domain.model.Pet
 import com.upchiapas.kahu.features.pets.domain.repository.PetRepository
 import javax.inject.Inject
@@ -47,6 +48,41 @@ class ApiPetRepository @Inject constructor(
             )
         }.toDomain()
         petsFlow.update { current -> listOf(created) + current.filterNot { it.id == created.id } }
+        localStorage.savePets(petsFlow.value)
+    }
+
+    override suspend fun updatePet(pet: Pet): Pet {
+        val numericId = pet.id.toLongOrNull()
+            ?: throw IllegalArgumentException("Identificador de mascota inválido")
+        val updated = callExecutor.execute {
+            api.update(
+                id = numericId,
+                body = UpdatePetRequestDto(
+                    name = pet.name,
+                    species = pet.species,
+                    breed = pet.breed,
+                    birthDateApprox = pet.birthDateApprox,
+                    weightKg = pet.weightKg,
+                    careNotes = pet.careNotes,
+                    photoUrl = pet.photoPath
+                )
+            )
+        }.toDomain()
+        petsFlow.update { list -> list.map { if (it.id == updated.id) updated else it } }
+        localStorage.savePets(petsFlow.value)
+        return updated
+    }
+
+    override suspend fun deletePet(petId: String) {
+        val numericId = petId.toLongOrNull()
+            ?: throw IllegalArgumentException("Identificador de mascota inválido")
+        callExecutor.execute {
+            val response = api.delete(numericId)
+            if (!response.isSuccessful) {
+                throw retrofit2.HttpException(response)
+            }
+        }
+        petsFlow.update { list -> list.filterNot { it.id == petId } }
         localStorage.savePets(petsFlow.value)
     }
 

@@ -39,6 +39,17 @@ class CachedPetRepository @Inject constructor(
         localStorage.savePets(petsFlow.value)
     }
 
+    override suspend fun updatePet(pet: Pet): Pet {
+        petsFlow.update { current -> current.map { if (it.id == pet.id) pet else it } }
+        localStorage.savePets(petsFlow.value)
+        return pet
+    }
+
+    override suspend fun deletePet(petId: String) {
+        petsFlow.update { current -> current.filterNot { it.id == petId } }
+        localStorage.savePets(petsFlow.value)
+    }
+
     override suspend fun updatePetWeight(petId: String, newWeightKg: String) {
         if (newWeightKg.isBlank()) return
         val formatted = if (newWeightKg.endsWith("kg", ignoreCase = true)) {

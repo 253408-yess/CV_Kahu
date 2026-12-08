@@ -1,6 +1,13 @@
 package com.upchiapas.kahu.features.auth.presentation.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,12 +16,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,8 +34,15 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.upchiapas.kahu.ui.components.LoadingButton
@@ -31,9 +50,99 @@ import com.upchiapas.kahu.ui.theme.KahuBorder
 import com.upchiapas.kahu.ui.theme.KahuCream
 import com.upchiapas.kahu.ui.theme.KahuDarkCoffee
 import com.upchiapas.kahu.ui.theme.KahuMutedText
+import com.upchiapas.kahu.ui.theme.KahuSand
 import com.upchiapas.kahu.ui.theme.KahuSandSoft
 import com.upchiapas.kahu.ui.theme.KahuTerracotta
 import com.upchiapas.kahu.ui.theme.KahuWhite
+
+/**
+ * Logo oficial de Kahú: emblema terracota con halo animado suave,
+ * huella veterinaria y acento de corazón.
+ */
+@Composable
+fun KahuLogoBadge(
+    modifier: Modifier = Modifier,
+    sizeDp: Int = 92
+) {
+    val pulse = rememberInfiniteTransition(label = "kahu_logo_pulse")
+    val ringScale by pulse.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.07f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "ring_scale"
+    )
+    val ringAlpha by pulse.animateFloat(
+        initialValue = 0.24f,
+        targetValue = 0.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "ring_alpha"
+    )
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.size((sizeDp + 24).dp)
+    ) {
+        // Halo animado exterior
+        Box(
+            modifier = Modifier
+                .size((sizeDp + 16).dp)
+                .scale(ringScale)
+                .clip(CircleShape)
+                .background(KahuTerracotta.copy(alpha = ringAlpha))
+        )
+
+        // Emblema principal con degradado cálido
+        Surface(
+            shape = CircleShape,
+            shadowElevation = 6.dp,
+            border = BorderStroke(2.5.dp, KahuWhite),
+            modifier = Modifier.size(sizeDp.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.background(
+                    Brush.linearGradient(
+                        colors = listOf(Color(0xFFC87453), KahuTerracotta, Color(0xFF964B30))
+                    )
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Pets,
+                    contentDescription = "Logo Kahú",
+                    tint = KahuWhite,
+                    modifier = Modifier.size((sizeDp * 0.50f).dp)
+                )
+            }
+        }
+
+        // Insignia pequeña de corazón veterinario
+        Surface(
+            shape = CircleShape,
+            color = KahuWhite,
+            shadowElevation = 3.dp,
+            border = BorderStroke(1.5.dp, KahuSand),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = (-10).dp, y = (-10).dp)
+                .size((sizeDp * 0.30f).dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Default.Favorite,
+                    contentDescription = null,
+                    tint = KahuTerracotta,
+                    modifier = Modifier.size((sizeDp * 0.16f).dp)
+                )
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,27 +213,38 @@ fun DemoAccountsCard(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = KahuSandSoft,
         border = BorderStroke(1.dp, KahuBorder),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Cuentas de prueba",
+                text = "Acceso rápido de prueba",
                 style = MaterialTheme.typography.labelSmall,
-                color = KahuMutedText
+                color = KahuMutedText,
+                fontWeight = FontWeight.SemiBold
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                DemoAccountChip(label = "Tutor", onClick = onSelectTutor, modifier = Modifier.weight(1f))
-                DemoAccountChip(label = "Admin (Clínica)", onClick = onSelectAdmin, modifier = Modifier.weight(1f))
+                DemoAccountChip(
+                    label = "Tutor",
+                    icon = Icons.Default.Pets,
+                    onClick = onSelectTutor,
+                    modifier = Modifier.weight(1f)
+                )
+                DemoAccountChip(
+                    label = "Admin",
+                    icon = Icons.Default.MedicalServices,
+                    onClick = onSelectAdmin,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
@@ -133,6 +253,7 @@ fun DemoAccountsCard(
 @Composable
 private fun DemoAccountChip(
     label: String,
+    icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -141,13 +262,27 @@ private fun DemoAccountChip(
         shape = RoundedCornerShape(999.dp),
         color = KahuWhite,
         border = BorderStroke(1.dp, KahuBorder),
+        shadowElevation = 1.dp,
         modifier = modifier
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
         ) {
-            Text(text = label, style = MaterialTheme.typography.labelSmall, color = KahuDarkCoffee)
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = KahuTerracotta,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = KahuDarkCoffee
+            )
         }
     }
 }

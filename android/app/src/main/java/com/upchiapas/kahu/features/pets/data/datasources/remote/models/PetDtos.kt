@@ -14,6 +14,17 @@ data class CreatePetRequestDto(
 )
 
 @Serializable
+data class UpdatePetRequestDto(
+    val name: String,
+    val species: String,
+    val breed: String,
+    val birthDateApprox: String = "Aproximada",
+    val weightKg: String = "Sin registrar",
+    val careNotes: String = "Dieta balanceada · Sin alergias",
+    val photoUrl: String? = null
+)
+
+@Serializable
 data class PetResponseDto(
     val id: Long,
     val ownerId: Long,
